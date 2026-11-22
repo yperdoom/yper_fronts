@@ -15,17 +15,32 @@
       </div>
 
       <nav :class="$style.nav">
-        <router-link
-          v-for="item in shell.nav"
-          :key="item.to"
-          :to="item.to"
-          :class="$style.navItem"
-          :active-class="$style.navItemActive"
-          @click="open = false"
-        >
-          <span class="material-symbols-outlined">{{ item.icon }}</span>
-          <span>{{ $t(item.labelKey) }}</span>
-        </router-link>
+        <template v-for="item in shell.nav" :key="item.to || item.labelKey">
+          <div v-if="item.items" data-test="nav-group" :class="$style.navGroup">
+            <span :class="$style.navGroupTitle">{{ $t(item.labelKey) }}</span>
+            <router-link
+              v-for="child in item.items"
+              :key="child.to"
+              :to="child.to"
+              :class="$style.navItem"
+              :active-class="$style.navItemActive"
+              @click="open = false"
+            >
+              <span class="material-symbols-outlined">{{ child.icon }}</span>
+              <span>{{ $t(child.labelKey) }}</span>
+            </router-link>
+          </div>
+          <router-link
+            v-else
+            :to="item.to"
+            :class="$style.navItem"
+            :active-class="$style.navItemActive"
+            @click="open = false"
+          >
+            <span class="material-symbols-outlined">{{ item.icon }}</span>
+            <span>{{ $t(item.labelKey) }}</span>
+          </router-link>
+        </template>
       </nav>
 
       <div :class="$style.sidebarFoot">
@@ -219,6 +234,23 @@ export default {
   gap: 2px;
   padding: 6px 10px;
   overflow-y: auto;
+}
+
+.navGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 10px;
+}
+
+.navGroupTitle {
+  padding: 4px 11px;
+  color: var(--sidebar-text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.6;
 }
 
 .navItem {

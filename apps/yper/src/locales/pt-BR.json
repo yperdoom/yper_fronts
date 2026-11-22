@@ -146,17 +146,21 @@
     "tagline": "Treinos e nutrição"
   },
   "nav": {
-    "today": "Hoje",
+    "home": "Início",
     "workouts": "Treinos",
     "exercises": "Exercícios",
     "history": "Histórico",
     "nutrition": "Nutrição",
     "foods": "Alimentos",
     "measurements": "Evolução",
-    "profile": "Metas"
+    "profile": "Metas",
+    "modules": {
+      "muscle": "Muscle",
+      "nutrition": "Nutrition",
+      "finance": "Finance"
+    }
   },
   "today": {
-    "pageTitle": "Hoje",
     "actions": {
       "meal": "Refeição",
       "workout": "Treino"
@@ -591,5 +595,11 @@
     "balanceHint": "Nas contas conectadas, o resumo mostra o último saldo recebido do banco, com sua data. O extrato não é somado novamente a esse saldo. As projeções abaixo continuam calculadas pelo saldo inicial e pelos lançamentos.",
     "linkCard": "Vincular cartão",
     "cardHint": "Cria uma conta do tipo cartão no financeiro. Pagamentos da fatura serão tratados como transferência."
+  },
+  "home": {
+    "finance": {
+      "open": "Abrir Finance",
+      "bills": "Faturas do mês"
+    }
   }
 }

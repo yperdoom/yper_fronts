@@ -1,5 +1,5 @@
 <template>
-  <AppShell :title="$t('today.pageTitle')">
+  <AppShell :title="$t('nav.home')">
     <template #actions>
       <router-link to="/nutrition" class="btn">
         <span class="material-symbols-outlined">restaurant</span> {{ $t('today.actions.meal') }}
@@ -13,6 +13,7 @@
 
     <div v-else class="stack">
       <WorkoutCalendar weekly />
+      <FinanceSummary />
       <section class="card">
         <div class="card-head">
           <h2>{{ $t('today.macros.title') }}</h2>
@@ -117,6 +118,7 @@
 
 <script>
 import WorkoutCalendar from '@/components/WorkoutCalendar.vue';
+import FinanceSummary from '@/components/FinanceSummary.vue';
 import { AppShell } from '@yper/ui';
 import { api } from '@/api';
 import { number, date, errorMessage } from '@yper/i18n';
@@ -127,7 +129,7 @@ const EMPTY_TOTALS = { calories: 0, protein: 0, carbs: 0, fat: 0 };
 
 export default {
   name: 'Today',
-  components: { AppShell, WorkoutCalendar },
+  components: { AppShell, WorkoutCalendar, FinanceSummary },
   data() {
     return {
       loading: true,

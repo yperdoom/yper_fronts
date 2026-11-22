@@ -40,9 +40,15 @@ const DASHBOARD = {
   lastMeasurement: { weightKg: 80.5, date: '2024-03-01T00:00:00Z' },
 };
 
-async function mountToday(responder) {
+const NO_FINANCE = async (path) => (path.startsWith('/finance/cards') ? { cards: [] } : { accounts: [], months: [] });
+
+async function mountToday(responder, finance = NO_FINANCE) {
   api.get.mockReset();
-  api.get.mockImplementation((path) => path.startsWith('/workouts/activity') ? { activity: [] } : responder(path));
+  api.get.mockImplementation((path) => {
+    if (path.startsWith('/workouts/activity')) return { activity: [] };
+    if (path.startsWith('/finance')) return finance(path);
+    return responder(path);
+  });
   return mountPage(Today, { messages: ptBR, api: client });
 }
 
@@ -124,4 +130,32 @@ describe('Today', () => {
 
     expect(alertSpy).toHaveBeenCalledWith('falhou');
   });
+
+  it('mostra o resumo do Finance com saldo total, faturas do mes e saldo previsto', async () => {
+    const finance = async (path) => {
+      if (path.startsWith('/finance/cards')) return { cards: [{ id: 'c1', name: 'Nubank', bill: { totalCents: 331906 } }, { id: 'c2', name: 'Inter', bill: { totalCents: 124078 } }] };
+      return {
+        accounts: [{ _id: 'a', kind: 'operational', currentBalanceCents: 1, bankBalanceCents: 165913 }, { _id: 'r', kind: 'reserve', currentBalanceCents: 10000 }, { _id: 'c', kind: 'card', currentBalanceCents: -5000 }],
+        months: [{ balances: [{ id: 'a', kind: 'operational', balanceCents: 100000 }, { id: 'c', kind: 'card', balanceCents: -1 }] }, { resultCents: -20000 }].map((m, i) => ({ ...m, month: path.match(/from=(\d{4}-\d{2})/)[1] && monthAt(path, i) })),
+      };
+    };
+    const { wrapper } = await mountToday(async () => DASHBOARD, finance);
+    const card = wrapper.find('.finance-summary');
+    expect(card.text()).toContain('1.759,13');
+    expect(card.text()).toContain('4.559,84');
+    expect(card.text()).toContain('800,00');
+    expect(card.find('a').attributes('href')).toBe('/finance');
+  });
+
+  it('esconde o resumo do Finance quando ele falha ou nao ha contas', async () => {
+    const { wrapper } = await mountToday(async () => DASHBOARD, async () => { throw new Error('down'); });
+    expect(wrapper.find('.finance-summary').exists()).toBe(false);
+    expect(wrapper.text()).toContain('Treino A');
+  });
 });
+
+function monthAt(path, offset) {
+  const [year, month] = path.match(/from=(\d{4})-(\d{2})/).slice(1).map(Number);
+  const index = year * 12 + month - 1 + offset;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+}

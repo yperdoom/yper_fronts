@@ -185,13 +185,13 @@ export default {
 .entry-row > div:first-child { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
 .entry-row:last-child { border-bottom: 0; }
 .comparison { width: max-content; min-width: 100%; }
-.comparison th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface, #16202f); min-width: 170px; }
+.comparison th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 170px; }
 .comparison td { min-width: 155px; }
-.negative { color: var(--danger, #e95c68); }
+.negative { color: var(--danger); }
 .chart-months { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr)); gap: 14px; }
 .chart-month { display: grid; gap: 6px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; min-height: 90px; }
 .bar { display: block; height: 10px; border-radius: 3px; }
-.income { background: #059669; }.expense { background: #ef8b45; }
+.income { background: var(--success); }.expense { background: var(--warning); }
 .chart-legend { padding: 0 20px 14px; margin: 0; }
 .mobile-projection { display: none; }
 @media (max-width: 760px) {

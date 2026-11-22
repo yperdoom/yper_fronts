@@ -35,3 +35,14 @@ export function findRecurring(entries) {
   });
   return [...planned, ...detected].sort((a, b) => a.description.localeCompare(b.description));
 }
+export function previousMonth(month) {
+  const [year, number] = month.split('-').map(Number);
+  return number === 1 ? `${year - 1}-12` : `${year}-${String(number - 1).padStart(2, '0')}`;
+}
+export const accountBalance = account => account.bankBalanceCents ?? account.currentBalanceCents;
+const sumOrNull = values => (values.some(v => v == null) ? null : values.reduce((sum, v) => sum + v, 0));
+export const totalBalance = accounts => sumOrNull(accounts.filter(a => a.kind !== 'card').map(accountBalance));
+export function monthStartBalance(months, month) {
+  const balances = (months.find(m => m.month === previousMonth(month))?.balances || []).filter(b => b.kind !== 'card');
+  return balances.length ? sumOrNull(balances.map(b => b.balanceCents)) : null;
+}

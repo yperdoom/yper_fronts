@@ -49,27 +49,19 @@
 <script>
 import { api } from '@/api';
 import { currency, toDateInput, errorMessage } from '@yper/i18n';
-import { findRecurring } from '../finance.js';
-
-const previousMonth = month => {
-  const [year, number] = month.split('-').map(Number);
-  return number === 1 ? `${year - 1}-12` : `${year}-${String(number - 1).padStart(2, '0')}`;
-};
+import { findRecurring, previousMonth, accountBalance, totalBalance, monthStartBalance } from '../finance.js';
 
 export default {
   props: { accounts: { type: Array, required: true }, entries: { type: Array, default: () => [] } },
   data: () => ({ month: toDateInput().slice(0, 7), loading: true, error: '', months: [], cards: [], balances: [], open: '' }),
   computed: {
     current() { return this.months.find(m => m.month === this.month); },
-    startBalance() {
-      const balances = (this.months.find(m => m.month === previousMonth(this.month))?.balances || []).filter(b => b.kind !== 'card');
-      return !balances.length || balances.some(b => b.balanceCents == null) ? null : balances.reduce((sum, b) => sum + b.balanceCents, 0);
-    },
+    startBalance() { return monthStartBalance(this.months, this.month); },
     endBalance() { return this.startBalance == null ? null : this.startBalance + this.current.resultCents; },
     income() { return this.current.incomeCents + this.current.reimbursementsCents; },
     spentShare() { return this.income ? `${(this.current.expenseCents / this.income * 100).toLocaleString(this.$i18n.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` : '—'; },
     balanceAccounts() { return this.balances.filter(a => a.kind !== 'card'); },
-    totalBalance() { const values = this.balanceAccounts.map(this.balanceOf); return values.some(v => v == null) ? null : values.reduce((sum, v) => sum + v, 0); },
+    totalBalance() { return totalBalance(this.balances); },
     openAccount() { return this.balanceAccounts.find(a => a._id === this.open); },
     openCard() { return this.cards.find(c => c.id === this.open); },
     recurring() { return findRecurring(this.entries); },
@@ -79,7 +71,7 @@ export default {
   async mounted() { await this.load(); },
   methods: {
     money(value) { return value == null ? this.$t('finance.unknown') : currency(value / 100); },
-    balanceOf(a) { return a.bankBalanceCents ?? a.currentBalanceCents; },
+    balanceOf: accountBalance,
     toggle(id) { this.open = this.open === id ? '' : id; },
     async load() {
       if (!this.month) return;
@@ -100,6 +92,6 @@ export default {
 .month-head, .month-bills, .month-summary { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
 .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .month-view button.kpi { text-align: left; font: inherit; color: inherit; cursor: pointer; }
-.month-view button.kpi[aria-expanded="true"] { outline: 2px solid var(--primary, #4f8cff); }
-.negative { color: var(--danger, #e95c68); }
+.month-view button.kpi[aria-expanded="true"] { outline: 2px solid var(--accent); }
+.negative { color: var(--danger); }
 </style>

@@ -146,17 +146,21 @@
     "tagline": "Workouts and nutrition"
   },
   "nav": {
-    "today": "Today",
+    "home": "Home",
     "workouts": "Workouts",
     "exercises": "Exercises",
     "history": "History",
     "nutrition": "Nutrition",
     "foods": "Foods",
     "measurements": "Progress",
-    "profile": "Goals"
+    "profile": "Goals",
+    "modules": {
+      "muscle": "Muscle",
+      "nutrition": "Nutrition",
+      "finance": "Finance"
+    }
   },
   "today": {
-    "pageTitle": "Today",
     "actions": {
       "meal": "Meal",
       "workout": "Workout"
@@ -591,5 +595,11 @@
     "balanceHint": "Connected account summaries show the latest bank-reported balance and its date. Transactions are not added to that balance again. Projections below still use opening balances and ledger entries.",
     "linkCard": "Link card",
     "cardHint": "Creates a card account in finance. Bill payments will be treated as transfers."
+  },
+  "home": {
+    "finance": {
+      "open": "Open Finance",
+      "bills": "Bills this month"
+    }
   }
 }

@@ -38,16 +38,16 @@ function makeApi({ email = 'user@yper.dev', admin = false, meResolvesAdmin, meFa
   };
 }
 
-async function mountShell({ api = makeApi(), appName = 'Movix', slots } = {}) {
+async function mountShell({ api = makeApi(), appName = 'Movix', slots, navItems = nav } = {}) {
   const router = makeRouter();
   router.push('/home');
   await router.isReady();
 
   const i18n = createAppI18n({
-    messages: { 'pt-BR': { nav: { home: 'Inicio', products: 'Produtos' } } },
+    messages: { 'pt-BR': { nav: { home: 'Inicio', products: 'Produtos', stock: 'Estoque' } } },
   });
 
-  const shell = createShell({ appName, nav, api, logoUrl: '/logo.png' });
+  const shell = createShell({ appName, nav: navItems, api, logoUrl: '/logo.png' });
 
   const wrapper = mount(AppShell, {
     props: { title: 'Painel' },
@@ -71,6 +71,16 @@ describe('AppShell', () => {
     expect(links).toHaveLength(2);
     expect(wrapper.text()).toContain('Inicio');
     expect(wrapper.text()).toContain('Produtos');
+  });
+
+  it('renderiza grupos do nav com titulo e seus links', async () => {
+    const navItems = [nav[0], { labelKey: 'nav.stock', items: [nav[1]] }];
+    const { wrapper } = await mountShell({ navItems });
+
+    expect(wrapper.find('nav').findAllComponents({ name: 'RouterLink' })).toHaveLength(2);
+    const group = wrapper.find('[data-test="nav-group"]');
+    expect(group.text()).toContain('Estoque');
+    expect(group.text()).toContain('Produtos');
   });
 
   it('mostra o email do usuario logado', async () => {

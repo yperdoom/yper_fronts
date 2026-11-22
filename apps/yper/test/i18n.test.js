@@ -21,7 +21,7 @@ describe('i18n do app', () => {
 
     expect(i18n.global.locale.value).toBe('en-US');
     expect(document.documentElement.lang).toBe('en-US');
-    expect(i18n.global.te('nav.today', 'en-US')).toBe(true);
+    expect(i18n.global.te('nav.home', 'en-US')).toBe(true);
   });
 
   it('valor salvo invalido cai para pt-BR', async () => {
