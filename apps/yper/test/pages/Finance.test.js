@@ -171,6 +171,7 @@ describe('Finance', () => {
     });
     const { wrapper } = await mountPage(Finance, { messages: ptBR, api: client });
     await wrapper.find('#month-pick').setValue('2026-11'); await flushPromises();
+    expect(api.get).toHaveBeenCalledWith(expect.stringMatching(/projection\?from=2026-10&count=3&/));
     const month = wrapper.find('.month-view');
     const head = month.find('.month-head').text();
     expect(head).toContain('1.659,13'); expect(head).toContain('4.000,00'); expect(head).toContain('1.000,00');
@@ -198,6 +199,8 @@ describe('Finance', () => {
       e('4', 'Mercado', '2026-10-02', 30000), e('5', 'Mercado', '2026-11-03', 9000),
       e('6', 'Padaria', '2026-11-01', 1000), e('7', 'Padaria', '2026-11-20', 1000),
       e('8', 'Aluguel', '2026-01-05', 200000, { repeat: 'monthly' }),
+      e('11', 'Crocs Brasil 2/3', '2026-10-04', 6570), e('12', 'Crocs Brasil 3/3', '2026-11-04', 6570),
+      e('13', 'Notebook', '2026-10-04', 30000, { repeat: 'installments' }), e('14', 'Notebook', '2026-11-04', 30000, { repeat: 'installments' }),
       { _id: '9', description: 'Salário', type: 'income', repeat: 'once', date: '2026-10-05', amountCents: 1 }, { _id: '10', description: 'Salário', type: 'income', repeat: 'once', date: '2026-11-05', amountCents: 1 },
     ]);
     expect(result.map(r => r.description)).toEqual(['Aluguel', 'NETFLIX.COM 1123']);

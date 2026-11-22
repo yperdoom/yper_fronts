@@ -77,7 +77,7 @@ export default {
       if (!this.month) return;
       this.loading = true; this.error = '';
       try {
-        const params = new URLSearchParams({ from: previousMonth(this.month), count: '2', today: toDateInput() });
+        const params = new URLSearchParams({ from: previousMonth(this.month), count: '3', today: toDateInput() });
         const [projection, cards] = await Promise.all([api.get(`/finance/projection?${params}`), api.get(`/finance/cards?month=${this.month}`)]);
         this.months = projection.months; this.balances = projection.accounts; this.cards = cards.cards;
       } catch (err) { this.error = errorMessage(this.$t, err); }

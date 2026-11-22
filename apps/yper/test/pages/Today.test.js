@@ -145,6 +145,7 @@ describe('Today', () => {
     expect(card.text()).toContain('4.559,84');
     expect(card.text()).toContain('800,00');
     expect(card.find('a').attributes('href')).toBe('/finance');
+    expect(api.get).toHaveBeenCalledWith(expect.stringMatching(/projection\?from=\d{4}-\d{2}&count=3&/));
   });
 
   it('esconde o resumo do Finance quando ele falha ou nao ha contas', async () => {

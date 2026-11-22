@@ -17,12 +17,13 @@ export function activeIn(entry, month) {
   return !entry.endDate || month <= entry.endDate.slice(0, 7);
 }
 const RECURRING_TOLERANCE = 1.1;
+const INSTALLMENT_MARK = /\b\d{1,3}\/\d{1,3}\b/;
 const normalizeDescription = text => text.toLowerCase().normalize('NFD').replace(/[^a-z]+/g, ' ').trim();
 export function findRecurring(entries) {
   const expenses = entries.filter(e => e.type === 'expense');
   const planned = expenses.filter(e => e.repeat === 'monthly').map(e => ({ key: e._id, description: e.description, amountCents: e.amountCents, category: e.category }));
   const groups = new Map();
-  for (const e of expenses.filter(e => e.repeat === 'once')) {
+  for (const e of expenses.filter(e => e.repeat === 'once' && !INSTALLMENT_MARK.test(e.description))) {
     const key = normalizeDescription(e.description);
     if (key) groups.set(key, [...(groups.get(key) || []), e]);
   }

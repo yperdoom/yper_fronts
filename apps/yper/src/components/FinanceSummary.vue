@@ -31,7 +31,7 @@ export default {
   },
   async mounted() {
     try {
-      const params = new URLSearchParams({ from: previousMonth(this.month), count: '2', today: toDateInput() });
+      const params = new URLSearchParams({ from: previousMonth(this.month), count: '3', today: toDateInput() });
       const [projection, cards] = await Promise.all([api.get(`/finance/projection?${params}`), api.get(`/finance/cards?month=${this.month}`)]);
       this.accounts = projection.accounts; this.months = projection.months; this.cards = cards.cards;
     } catch {
