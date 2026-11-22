@@ -9,7 +9,7 @@
       <p v-if="loading" class="loading">{{ $t('common.loading') }}</p>
       <div v-else-if="!accounts.length" class="card empty"><p>{{ $t('finance.start') }}</p><button class="btn btn-primary" @click="openAccount()">{{ $t('finance.newAccount') }}</button></div>
       <template v-else>
-        <FinanceMonth v-if="view === 'month'" :accounts="accounts" />
+        <FinanceMonth v-if="view === 'month'" :accounts="accounts" :entries="entries" />
         <section v-if="view === 'planning'" class="planning">
           <div class="card"><div class="card-body form-grid">
             <div class="field"><label for="finance-from">{{ $t('finance.from') }}</label><input id="finance-from" v-model="from" type="month" @change="loadProjection" /></div>

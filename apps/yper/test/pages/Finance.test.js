@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { mountPage } from '@yper/test-utils';
 import { flushPromises } from '@vue/test-utils';
 import ptBR from '../../src/locales/pt-BR.json';
-import { moneyToCents, activeIn } from '../../src/finance.js';
+import { moneyToCents, activeIn, findRecurring } from '../../src/finance.js';
 vi.mock('@/api', async () => {
   const { createFakeApi } = await import('@yper/test-utils');
   const client = createFakeApi(); return { ...client, default: client };
@@ -149,36 +149,73 @@ describe('Finance', () => {
     expect(activeIn({ repeat: 'installments', date: '2026-01-10', installment: 2, totalInstallments: 4 }, '2026-04')).toBe(false);
     expect(activeIn({ repeat: 'once', date: '2026-10-05' }, '')).toBe(true);
   });
-  it('opens on the month view with summary, account movements and card bills', async () => {
+  it('opens on a summary with account balances, total and card bills, revealing movements on click', async () => {
     const card = { _id: 'card', revision: 0, name: 'Cartão Nubank', kind: 'card', openingDate: '2026-11-01', openingBalanceCents: null };
-    const previous = { month: '2026-10', balances: [{ id: 'account', kind: 'operational', balanceCents: 100000 }, { id: 'card', kind: 'card', balanceCents: -5000 }], details: [] };
-    const current = { month: '2026-11', incomeCents: 400000, reimbursementsCents: 0, expenseCents: 100000, resultCents: 300000, balances: [], details: [
+    const reserve = { _id: 'reserve', revision: 0, name: 'Reserva', kind: 'reserve', openingDate: '2026-10-01', openingBalanceCents: 0 };
+    const previous = { month: '2026-10', balances: [{ id: 'account', kind: 'operational', balanceCents: 100000 }, { id: 'reserve', kind: 'reserve', balanceCents: 65913 }, { id: 'card', kind: 'card', balanceCents: -5000 }], details: [] };
+    const current = { month: '2026-11', incomeCents: 400000, reimbursementsCents: 0, expenseCents: 100000, resultCents: 300000, groups: { financing: 170086 }, balances: [], details: [
       { id: 'd1', description: 'Salário', type: 'income', account: 'account', amountCents: 400000, cashDate: '2026-11-05', category: '' },
       { id: 'd2', description: 'Pagamento de fatura', type: 'transfer', account: 'account', toAccount: 'card', amountCents: 345692, cashDate: '2026-11-16', category: '' },
       { id: 'd3', description: 'Compra no cartão', type: 'expense', account: 'card', amountCents: 31644, cashDate: '2026-11-03', category: 'Carro' },
       { id: 'd4', description: 'Academia', type: 'expense', account: 'account', amountCents: 11500, cashDate: '2026-11-07', category: 'Pessoal' }] };
-    const cards = [{ id: 'l1', name: 'Cartão Nubank', bill: { closingDate: '2026-11-09', dueDate: '2026-11-16', totalCents: 345692 },
+    const cards = [{ id: 'l1', account: 'card', name: 'Cartão Nubank', bill: { closingDate: '2026-11-09', dueDate: '2026-11-16', totalCents: 345692 },
       items: [{ id: 'i1', description: 'Pneu Store', category: 'Carro', date: '2026-11-03', installmentNumber: 3, totalInstallments: 10, amountCents: 31644, remainingCents: 221508 }] }];
+    const balances = [{ ...account, currentBalanceCents: 99000, bankBalanceCents: 123400 }, { ...reserve, currentBalanceCents: 50000 }, { ...card, currentBalanceCents: -5000 }];
     api.get.mockImplementation(async path => {
-      if (path === '/finance/accounts') return { accounts: [account, card] };
+      if (path === '/finance/accounts') return { accounts: [account, reserve, card] };
       if (path === '/finance/entries') return { entries: [] };
       if (path === '/finance/estimates') return { estimates: [] };
       if (path.startsWith('/finance/cards')) return { cards };
-      if (path.includes('from=2026-10')) return { accounts: [], months: [previous, current] };
-      return { accounts: [account], months: [] };
+      if (path.includes('from=2026-10')) return { accounts: balances, months: [previous, current] };
+      return { accounts: balances, months: [] };
     });
     const { wrapper } = await mountPage(Finance, { messages: ptBR, api: client });
     await wrapper.find('#month-pick').setValue('2026-11'); await flushPromises();
-    expect(api.get).toHaveBeenCalledWith('/finance/cards?month=2026-11');
     const month = wrapper.find('.month-view');
-    expect(month.find('.month-summary').text()).toContain('1.000,00');
-    expect(month.find('.month-summary').text()).toContain('25,0%');
+    const head = month.find('.month-head').text();
+    expect(head).toContain('1.659,13'); expect(head).toContain('4.000,00'); expect(head).toContain('1.000,00');
+    expect(head).toContain('3.000,00'); expect(head).toContain('4.659,13'); expect(head).toContain('25,0%');
+    expect(month.find('.month-bills').text()).toContain('1.700,86');
+    const summary = month.find('.month-summary').text();
+    expect(summary).toContain('Principal'); expect(summary).toContain('1.234,00');
+    expect(summary).toContain('Reserva'); expect(summary).toContain('500,00');
+    expect(summary).toContain('1.734,00');
+    expect(month.find('.month-bills').text()).toContain('Cartão Nubank'); expect(month.find('.month-bills').text()).toContain('3.456,92');
+    expect(month.text()).not.toContain('Salário'); expect(month.text()).not.toContain('Pneu Store');
+    await month.find('[data-account="account"]').trigger('click');
     const accountBlock = month.find('.month-account').text();
     expect(accountBlock).toContain('Salário'); expect(accountBlock).toContain('Academia');
     expect(accountBlock).not.toContain('Compra no cartão'); expect(accountBlock).not.toContain('Pagamento de fatura');
+    await month.find('[data-card="l1"]').trigger('click');
     const cardBlock = month.find('.month-card').text();
-    expect(cardBlock).toContain('Cartão Nubank'); expect(cardBlock).toContain('3/10');
-    expect(cardBlock).toContain('2.215,08'); expect(cardBlock).toContain('3.456,92');
+    expect(cardBlock).toContain('3/10'); expect(cardBlock).toContain('2.215,08');
+    wrapper.unmount();
+  });
+  it('flags likely recurring expenses such as subscriptions', () => {
+    const e = (id, description, date, amountCents, extra = {}) => ({ _id: id, description, type: 'expense', repeat: 'once', date, amountCents, ...extra });
+    const result = findRecurring([
+      e('1', 'NETFLIX.COM 0923', '2026-09-10', 5590), e('2', 'Netflix.com 1023', '2026-10-10', 5590), e('3', 'NETFLIX.COM 1123', '2026-11-10', 5990),
+      e('4', 'Mercado', '2026-10-02', 30000), e('5', 'Mercado', '2026-11-03', 9000),
+      e('6', 'Padaria', '2026-11-01', 1000), e('7', 'Padaria', '2026-11-20', 1000),
+      e('8', 'Aluguel', '2026-01-05', 200000, { repeat: 'monthly' }),
+      { _id: '9', description: 'Salário', type: 'income', repeat: 'once', date: '2026-10-05', amountCents: 1 }, { _id: '10', description: 'Salário', type: 'income', repeat: 'once', date: '2026-11-05', amountCents: 1 },
+    ]);
+    expect(result.map(r => r.description)).toEqual(['Aluguel', 'NETFLIX.COM 1123']);
+    expect(result[1]).toMatchObject({ amountCents: 5990, months: 3 });
+  });
+  it('lists recurring expenses with their monthly total on the month view', async () => {
+    const entries = ['2026-09-10', '2026-10-10'].map((date, i) => ({ _id: `s${i}`, revision: 0, description: 'Spotify', type: 'expense', repeat: 'once', date, amountCents: 2190, account: 'account', overrides: [] }));
+    api.get.mockImplementation(async path => {
+      if (path === '/finance/accounts') return { accounts: [account] };
+      if (path === '/finance/entries') return { entries };
+      if (path === '/finance/estimates') return { estimates: [] };
+      if (path.startsWith('/finance/cards')) return { cards: [] };
+      return { accounts: [account], months: [] };
+    });
+    const { wrapper } = await mountPage(Finance, { messages: ptBR, api: client });
+    await flushPromises();
+    const block = wrapper.find('.month-recurring').text();
+    expect(block).toContain('Spotify'); expect(block).toContain('21,90');
     wrapper.unmount();
   });
 });

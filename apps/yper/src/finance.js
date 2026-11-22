@@ -16,3 +16,22 @@ export function activeIn(entry, month) {
   if (entry.repeat === 'installments') return monthIndex(month) - monthIndex(start) <= entry.totalInstallments - entry.installment;
   return !entry.endDate || month <= entry.endDate.slice(0, 7);
 }
+const RECURRING_TOLERANCE = 1.1;
+const normalizeDescription = text => text.toLowerCase().normalize('NFD').replace(/[^a-z]+/g, ' ').trim();
+export function findRecurring(entries) {
+  const expenses = entries.filter(e => e.type === 'expense');
+  const planned = expenses.filter(e => e.repeat === 'monthly').map(e => ({ key: e._id, description: e.description, amountCents: e.amountCents, category: e.category }));
+  const groups = new Map();
+  for (const e of expenses.filter(e => e.repeat === 'once')) {
+    const key = normalizeDescription(e.description);
+    if (key) groups.set(key, [...(groups.get(key) || []), e]);
+  }
+  const detected = [...groups].flatMap(([key, items]) => {
+    const months = new Set(items.map(e => e.date.slice(0, 7))).size;
+    const amounts = items.map(e => e.amountCents);
+    if (months < 2 || Math.max(...amounts) > Math.min(...amounts) * RECURRING_TOLERANCE) return [];
+    const latest = items.reduce((a, b) => (b.date > a.date ? b : a));
+    return [{ key, description: latest.description, amountCents: latest.amountCents, category: latest.category, months }];
+  });
+  return [...planned, ...detected].sort((a, b) => a.description.localeCompare(b.description));
+}
